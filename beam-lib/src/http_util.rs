@@ -116,7 +116,7 @@ impl BeamClient {
     ) -> Result<Vec<TaskRequest<T>>> {
         let url = self
             .beam_proxy_url
-            .join(&format!("/v1/tasks?filter=todo&{}", blocking.to_query()))
+            .join(&format!("v1/tasks?filter=todo&{}", blocking.to_query()))
             .expect("The proxy url is valid");
         let response_result = self.client.get(url).send().await;
         let response = match response_result {
@@ -148,7 +148,7 @@ impl BeamClient {
         let url = self
             .beam_proxy_url
             .join(&format!(
-                "/v1/tasks/{task_id}/results?{}",
+                "v1/tasks/{task_id}/results?{}",
                 blocking.to_query()
             ))
             .expect("The proxy url is valid");
@@ -184,7 +184,7 @@ impl BeamClient {
     ) -> Result<Option<TaskRequest<T>>> {
         let url = self
             .beam_proxy_url
-            .join(&format!("/v1/tasks/{task_id}?{}", blocking.to_query()))
+            .join(&format!("v1/tasks/{task_id}?{}", blocking.to_query()))
             .expect("The proxy url is valid");
         let response_result = self.client.get(url).send().await;
         let response = match response_result {
@@ -210,7 +210,7 @@ impl BeamClient {
     pub async fn post_task<T: Serialize + 'static>(&self, task: &TaskRequest<T>) -> Result<()> {
         let url = self
             .beam_proxy_url
-            .join("/v1/tasks")
+            .join("v1/tasks")
             .expect("The proxy url is valid");
         let response = self
             .client
@@ -236,7 +236,7 @@ impl BeamClient {
     ) -> Result<bool> {
         let url = self
             .beam_proxy_url
-            .join(&format!("/v1/tasks/{for_task_id}/results/{}", result.from))
+            .join(&format!("v1/tasks/{for_task_id}/results/{}", result.from))
             .expect("The proxy url is valid");
         let response = self
             .client
@@ -285,7 +285,7 @@ impl BeamClient {
         const METADATA_HEADER: HeaderName = HeaderName::from_static("metadata");
         let url = self
             .beam_proxy_url
-            .join(&format!("/v1/sockets/{destination}"))
+            .join(&format!("v1/sockets/{destination}"))
             .expect("The proxy url is valid");
         let response = self
             .client
@@ -312,7 +312,7 @@ impl BeamClient {
     pub async fn get_socket_tasks(&self, blocking: &BlockingOptions) -> Result<Vec<SocketTask>> {
         let url = self
             .beam_proxy_url
-            .join(&format!("/v1/sockets?{}", blocking.to_query()))
+            .join(&format!("v1/sockets?{}", blocking.to_query()))
             .expect("The proxy url is valid");
         let response_result = self.client.get(url).send().await;
         let response = match response_result {
@@ -340,7 +340,7 @@ impl BeamClient {
     pub async fn connect_socket(&self, socket_task_id: &MsgId) -> Result<reqwest::Upgraded> {
         let url = self
             .beam_proxy_url
-            .join(&format!("/v1/sockets/{socket_task_id}"))
+            .join(&format!("v1/sockets/{socket_task_id}"))
             .expect("The proxy url is valid");
         let response = self
             .client
