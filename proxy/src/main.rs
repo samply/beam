@@ -265,7 +265,7 @@ fn spawn_controller_polling(client: SamplyHttpClient, config: &'static Config) {
                     continue;
                 }
             };
-            let mut reader = SseStream::from_byte_stream(res.bytes_stream());
+            let mut reader = SseStream::from_bytes_stream(res.bytes_stream());
             while let Some(ev) = reader.next().await {
                 match ev {
                     Ok(_) => (),
