@@ -23,7 +23,7 @@ async fn test_sse() -> Result<()> {
     task_test::put_result(id, "foo", Some(beam_lib::WorkStatus::Claimed)).await?;
     task_test::put_result(id, "foo", Some(beam_lib::WorkStatus::Claimed)).await?;
     task_test::put_result(id, "bar", Some(beam_lib::WorkStatus::Succeeded)).await?;
-    let mut stream = SseStream::from_byte_stream(res.bytes_stream());
+    let mut stream = SseStream::from_bytes_stream(res.bytes_stream());
     assert_body(stream.next().await, "foo")?;
     assert_body(stream.next().await, "foo")?;
     assert_body(stream.next().await, "bar")?;

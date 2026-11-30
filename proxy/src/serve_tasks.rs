@@ -226,7 +226,7 @@ async fn handler_tasks_stream(
     }
 
     let outgoing = async_stream::stream! {
-        let mut reader = SseStream::from_byte_stream(resp.bytes_stream());
+        let mut reader = SseStream::from_bytes_stream(resp.bytes_stream());
 
         while let Some(event) = reader.next().await {
             let event = match event {
