@@ -1,3 +1,9 @@
+# Samply.Beam 0.12.1 - 2026-11-30
+
+## Bugfixes
+
+* Fixed the broker rejecting proxies whose certificate has a serial number with the high bit set.
+
 
 # Samply.Beam 0.12.0 - 2026-10-19
 
