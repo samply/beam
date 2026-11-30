@@ -870,7 +870,7 @@ pub fn timestamp_to_system_time(timestamp: i64) -> Result<SystemTime, SamplyBeam
 }
 
 pub fn asn_str_to_vault_str(serial: &[u8]) -> Result<String, SamplyBeamError> {
-    // DER prefixes 0x00 when the high bit is set; Vault formats serials without it.
+    // DER adds a 0x00 sign byte before a leading byte >= 0x80 (00:9f:…); Vault formats serials without it.
     let serial = serial.strip_prefix(&[0]).unwrap_or(serial);
     Ok(serial.iter().map(|byte| format!("{byte:02x}")).join(":"))
 }

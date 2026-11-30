@@ -2,7 +2,8 @@
 
 ## Bugfixes
 
-* Fixed the broker rejecting proxies whose certificate has a serial number with the high bit set.
+* Fixed a regression in 0.12.0 where the broker rejected roughly 1 in 256 proxy certificates
+  (error: `Unable to retrieve matching certificate for serial "00:…"`).
 
 
 # Samply.Beam 0.12.0 - 2026-10-19
