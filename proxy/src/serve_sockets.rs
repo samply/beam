@@ -28,7 +28,7 @@ use serde_json::Value;
 use shared::{
     base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine},
     expire_map::LazyExpireMap,
-    http_client::SamplyHttpClient,
+    http_client::{self, SamplyHttpClient},
     reqwest, MessageType, MsgEmpty, MsgId, MsgSocketRequest, Plain,
 };
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf, ReadHalf, WriteHalf};
@@ -45,6 +45,7 @@ use crate::{
     serve_tasks::{
         forward_request, handler_task, to_server_error, validate_and_decrypt, TasksState,
     },
+    PROXY_TIMEOUT,
 };
 
 type MsgSecretMap = Arc<LazyExpireMap<MsgId, SocketEncKey>>;
@@ -54,11 +55,28 @@ const FRAME_LEN_SIZE: usize = size_of::<FrameLen>();
 const TAG_SIZE: usize = <XChaCha20Poly1305 as AeadCore>::TagSize::USIZE;
 const TASK_SECRET_CLEANUP_INTERVAL: Duration = Duration::from_secs(5 * 60);
 
-pub(crate) fn router(client: SamplyHttpClient, config: &'static Config) -> Router {
+/// Client used for the request that upgrades the connection to the broker.
+///
+/// Connection upgrades only exist in HTTP/1.1. The regular client may negotiate HTTP/2 via ALPN
+/// with a TLS terminating reverse proxy in front of the broker, which then has to drop the
+/// `Connection` and `Upgrade` headers so the broker answers with 426 Upgrade Required.
+#[derive(Clone)]
+struct UpgradeClient(SamplyHttpClient);
+
+pub(crate) fn router(client: SamplyHttpClient, config: &'static Config) -> reqwest::Result<Router> {
     let state = TasksState {
         client: client.clone(),
         config,
     };
+    let upgrade_client = UpgradeClient(
+        http_client::builder(
+            &config.tls_ca_certificates,
+            Some(Duration::from_secs(PROXY_TIMEOUT)),
+            Some(Duration::from_secs(20)),
+        )
+        .http1_only()
+        .build()?,
+    );
     let task_secret_map: MsgSecretMap = Default::default();
     let map = task_secret_map.clone();
     tokio::spawn(async move {
@@ -68,7 +86,7 @@ pub(crate) fn router(client: SamplyHttpClient, config: &'static Config) -> Route
         }
     });
 
-    Router::new()
+    Ok(Router::new()
         .route("/v1/sockets", get(get_tasks))
         .route(
             "/v1/sockets/{app_or_id}",
@@ -76,6 +94,7 @@ pub(crate) fn router(client: SamplyHttpClient, config: &'static Config) -> Route
         )
         .with_state(state)
         .layer(Extension(task_secret_map))
+        .layer(Extension(upgrade_client)))
 }
 
 async fn get_tasks(
@@ -126,6 +145,7 @@ async fn create_socket_con(
     AuthenticatedApp(sender): AuthenticatedApp,
     Path(to): Path<AppOrProxyId>,
     Extension(task_secret_map): Extension<MsgSecretMap>,
+    upgrade_client: Extension<UpgradeClient>,
     state: State<TasksState>,
     mut req: Request,
 ) -> Response {
@@ -181,6 +201,7 @@ async fn create_socket_con(
         AuthenticatedApp(sender),
         state,
         Extension(task_secret_map),
+        upgrade_client,
         Path(task_id),
         req,
     )
@@ -191,6 +212,7 @@ async fn connect_socket(
     AuthenticatedApp(sender): AuthenticatedApp,
     state: State<TasksState>,
     Extension(task_secret_map): Extension<MsgSecretMap>,
+    Extension(UpgradeClient(upgrade_client)): Extension<UpgradeClient>,
     Path(task_id): Path<MsgId>,
     mut req: Request,
 ) -> Response {
@@ -226,7 +248,7 @@ async fn connect_socket(
         .insert(header::UPGRADE, HeaderValue::from_static("tcp"));
 
     let mut res =
-        match forward_request(get_socket_con_req, &state.config, &sender, &state.client).await {
+        match forward_request(get_socket_con_req, &state.config, &sender, &upgrade_client).await {
             Ok(res) => res,
             Err(err) => {
                 warn!("Failed to create socket connect request: {err:?}");

@@ -18,7 +18,7 @@ pub(crate) async fn serve(
     let app = router_tasks.merge(router_health);
 
     #[cfg(feature = "sockets")]
-    let app = app.merge(crate::serve_sockets::router(client, config));
+    let app = app.merge(crate::serve_sockets::router(client, config)?);
     // Middleware needs to be set last
     let app = app
         .layer(axum::middleware::from_fn(shared::middleware::log))
