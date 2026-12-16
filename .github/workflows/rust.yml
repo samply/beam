@@ -2,6 +2,8 @@ name: Build with rust and docker
 
 on:
   push:
+    branches-ignore: [renovate/minor]
+    tags: ['**']
   workflow_dispatch:
   pull_request:
 
