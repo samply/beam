@@ -1,7 +1,7 @@
 version: "3.7"
 services:
   vault:
-    image: hashicorp/vault:1.21
+    image: hashicorp/vault:2.2
     ports:
       - 127.0.0.1:8200:8200
     environment:
